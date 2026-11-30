@@ -1,0 +1,343 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>pawflix — Подкасты (превью v2)</title>
+<style>
+  :root{
+    --bg:#07080D; --gold:#F6C453; --text:#F2F2F5; --muted:#9A9AA8;
+    --glass:rgba(255,255,255,.06); --glass-brd:rgba(255,255,255,.13);
+  }
+  *{box-sizing:border-box; margin:0; padding:0; -webkit-tap-highlight-color:transparent}
+  body{background:#0B0C12; color:var(--text); font-family:-apple-system,"Segoe UI",Roboto,Arial,sans-serif; padding:18px 10px 40px}
+  .toolbar{max-width:1120px; margin:0 auto 14px; display:flex; flex-wrap:wrap; gap:10px; align-items:center; justify-content:center}
+  .seg{display:flex; background:rgba(255,255,255,.07); border:1px solid var(--glass-brd); border-radius:999px; padding:3px}
+  .seg button{background:none; border:0; color:var(--muted); font-size:14px; padding:7px 16px; border-radius:999px; cursor:pointer}
+  .seg button.on{background:var(--gold); color:#141414; font-weight:700}
+  .tabs{display:flex; gap:6px; flex-wrap:wrap; justify-content:center}
+  .tabs button{background:rgba(255,255,255,.06); border:1px solid var(--glass-brd); color:var(--text); font-size:13px; padding:7px 13px; border-radius:999px; cursor:pointer}
+  .tabs button.on{border-color:var(--gold); color:var(--gold)}
+  .hint{max-width:1120px; margin:0 auto 12px; text-align:center; color:var(--muted); font-size:13px}
+  .hint b{color:var(--gold); font-weight:600}
+
+  .stage{margin:0 auto; background:var(--bg); border:1px solid #22232E; border-radius:26px; overflow:hidden; position:relative; transition:max-width .25s}
+  .stage.phone{max-width:412px}
+  .stage.tv{max-width:1120px; border-radius:14px}
+  .screen{display:none; min-height:640px; padding:20px 16px 90px}
+  .stage.tv .screen{min-height:560px; padding:28px 36px 90px}
+  .screen.on{display:block}
+
+  .row-head{display:flex; align-items:center; gap:10px; margin:18px 0 12px}
+  .row-head:first-child{margin-top:2px}
+  .row-head .bar{width:4px; height:20px; background:var(--gold); border-radius:2px}
+  .row-head h2{font-size:19px; font-weight:700}
+  .stage.tv .row-head h2{font-size:24px}
+  .row{display:flex; gap:12px; overflow-x:auto; padding:4px 2px 10px; scrollbar-width:none}
+  .row::-webkit-scrollbar{display:none}
+
+  .card{flex:0 0 auto; width:118px; cursor:pointer; position:relative}
+  .stage.tv .card{width:168px}
+  .card .art{width:118px; height:118px; aspect-ratio:1/1; border-radius:16px; overflow:hidden; background:var(--glass);
+    border:1px solid var(--glass-brd); backdrop-filter:blur(8px); position:relative}
+  .stage.tv .card .art{width:168px; height:168px; border-radius:20px}
+  .card .art img{position:absolute; inset:0; width:100%; height:100%; object-fit:cover; display:block}
+  .card .name{margin-top:8px; font-size:13px; line-height:1.25; white-space:nowrap; overflow:hidden; text-overflow:ellipsis}
+  .stage.tv .card .name{font-size:16px}
+  .card .sub2{font-size:11px; color:var(--muted); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; margin-top:2px}
+  .card.focused .art{box-shadow:0 0 0 3px var(--gold), 0 0 22px rgba(246,196,83,.45)}
+  .card.focused .name{color:var(--gold)}
+  .paw-badge{position:absolute; top:7px; right:7px; width:24px; height:24px; border-radius:50%;
+    background:rgba(10,10,14,.72); border:1px solid var(--gold); display:flex; align-items:center; justify-content:center; z-index:2}
+  .more-card .art{display:flex; align-items:center; justify-content:center; color:var(--gold); font-size:17px; font-weight:700;
+    background:linear-gradient(160deg, rgba(246,196,83,.16), rgba(255,255,255,.04))}
+  .radio-art{display:flex; align-items:center; justify-content:center; font-size:30px; font-weight:800; color:rgba(255,255,255,.85)}
+
+  .search{display:flex; align-items:center; gap:10px; background:var(--glass); border:1px solid var(--glass-brd);
+    border-radius:14px; padding:12px 14px; backdrop-filter:blur(8px)}
+  .search svg{flex:0 0 auto}
+  .search input{flex:1; background:none; border:0; outline:0; color:var(--text); font-size:15px}
+  .search input::placeholder{color:var(--muted)}
+  .chips{display:flex; gap:8px; overflow-x:auto; padding:14px 2px 6px; scrollbar-width:none}
+  .chips::-webkit-scrollbar{display:none}
+  .chip{flex:0 0 auto; background:var(--glass); border:1px solid var(--glass-brd); color:var(--text);
+    font-size:13px; padding:8px 15px; border-radius:999px; cursor:pointer}
+  .chip.on{background:var(--gold); color:#141414; border-color:var(--gold); font-weight:700}
+  .grid{display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:16px 12px; margin-top:14px; align-items:start}
+  .stage.tv .grid{grid-template-columns:repeat(5,minmax(0,1fr)); gap:22px 18px}
+  .grid .card{width:auto; min-width:0}
+  .grid .card .art{width:100%; height:auto; aspect-ratio:1/1}
+
+  .pod-head{display:flex; gap:16px; align-items:flex-start}
+  .pod-head .art{width:132px; height:132px; aspect-ratio:1/1; border-radius:18px; overflow:hidden; border:1px solid var(--glass-brd); flex:0 0 auto; position:relative}
+  .pod-head .art img{position:absolute; inset:0; width:100%; height:100%; object-fit:cover}
+  .pod-head h1{font-size:21px; line-height:1.2}
+  .pod-head .author{color:var(--muted); font-size:13px; margin-top:5px}
+  .pod-head .cat{display:inline-block; margin-top:9px; font-size:11px; color:var(--gold); border:1px solid rgba(246,196,83,.5);
+    padding:3px 9px; border-radius:999px}
+  .sub-btn{margin-top:14px; display:inline-flex; align-items:center; gap:8px; background:var(--gold); color:#141414;
+    border:0; font-size:14px; font-weight:700; padding:10px 18px; border-radius:999px; cursor:pointer}
+  .sub-btn.done{background:rgba(246,196,83,.14); color:var(--gold); border:1px solid var(--gold)}
+  .desc{margin-top:16px; color:#C9C9D4; font-size:14px; line-height:1.5; white-space:pre-line}
+  .eps{margin-top:20px}
+  .ep{display:flex; align-items:center; gap:12px; padding:13px 12px; border-radius:14px; background:var(--glass);
+    border:1px solid var(--glass-brd); margin-bottom:9px; backdrop-filter:blur(8px)}
+  .ep .info{flex:1; min-width:0}
+  .ep .t{font-size:14px; line-height:1.3}
+  .ep .m{font-size:12px; color:var(--muted); margin-top:3px}
+  .ep .btn{flex:0 0 auto; width:40px; height:40px; border-radius:50%; border:1px solid var(--glass-brd);
+    background:rgba(255,255,255,.05); color:var(--text); display:flex; align-items:center; justify-content:center; cursor:pointer}
+  .ep .btn.play{background:var(--gold); color:#141414; border-color:var(--gold)}
+  .ep .btn.dl.done{color:var(--gold); border-color:var(--gold)}
+  .placeholder{border:1.5px dashed rgba(255,255,255,.25); border-radius:14px; padding:22px; text-align:center; color:var(--muted); font-size:14px}
+
+  .res{display:flex; gap:12px; align-items:center; padding:10px 8px; border-radius:14px; cursor:pointer}
+  .res:hover{background:rgba(255,255,255,.05)}
+  .res .art{width:54px; height:54px; aspect-ratio:1/1; border-radius:10px; overflow:hidden; flex:0 0 auto; border:1px solid var(--glass-brd); position:relative}
+  .res .art img{position:absolute; inset:0; width:100%; height:100%; object-fit:cover}
+  .res .n{font-size:15px}
+  .res .a{font-size:12px; color:var(--muted); margin-top:2px}
+
+  .mini{position:absolute; left:12px; right:12px; bottom:12px; display:none; align-items:center; gap:12px;
+    background:rgba(22,23,32,.88); border:1px solid var(--glass-brd); border-radius:16px; padding:10px 12px; backdrop-filter:blur(12px); z-index:5}
+  .mini.on{display:flex}
+  .mini .art{width:44px; height:44px; aspect-ratio:1/1; border-radius:9px; overflow:hidden; flex:0 0 auto; position:relative}
+  .mini .art img{position:absolute; inset:0; width:100%; height:100%; object-fit:cover}
+  .mini .info{flex:1; min-width:0}
+  .mini .t{font-size:13px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis}
+  .mini .s{font-size:11px; color:var(--gold)}
+  .mini .btn{width:38px; height:38px; border-radius:50%; background:var(--gold); color:#141414; border:0;
+    display:flex; align-items:center; justify-content:center; cursor:pointer; flex:0 0 auto}
+  .back{display:inline-flex; align-items:center; gap:6px; color:var(--gold); font-size:14px; background:none; border:0; cursor:pointer; margin-bottom:14px; padding:0}
+  .tv-note{display:none; color:var(--muted); font-size:12px; margin-top:6px}
+  .stage.tv .tv-note{display:block}
+</style>
+</head>
+<body>
+
+<div class="toolbar">
+  <div class="seg" id="modeSeg">
+    <button class="on" data-mode="phone">Телефон</button>
+    <button data-mode="tv">ТВ</button>
+  </div>
+  <div class="tabs" id="screenTabs">
+    <button class="on" data-scr="home">Главная</button>
+    <button data-scr="catalog">Каталог</button>
+    <button data-scr="podcast">Страница подкаста</button>
+    <button data-scr="search">Поиск</button>
+  </div>
+</div>
+<div class="hint">Превью раздела «Подкасты» для pawflix · данные настоящие (iTunes API) · нажмите на <b>«Историю мира»</b> — там настоящие выпуски из RSS</div>
+
+<div class="stage phone" id="stage">
+
+  <!-- ГЛАВНАЯ -->
+  <div class="screen on" id="scr-home">
+    <div class="row-head"><div class="bar"></div><h2>Радио</h2></div>
+    <div class="row" id="radioRow"></div>
+    <div class="row-head"><div class="bar"></div><h2>Подкасты</h2></div>
+    <div class="row" id="podRow"></div>
+    <div class="tv-note">ТВ: стрелки ← → двигают золотое кольцо фокуса</div>
+  </div>
+
+  <!-- КАТАЛОГ -->
+  <div class="screen" id="scr-catalog">
+    <div class="row-head"><div class="bar"></div><h2>Подкасты</h2></div>
+    <div class="search">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#9A9AA8" stroke-width="2"><circle cx="11" cy="11" r="7"/><line x1="21" y1="21" x2="16.5" y2="16.5"/></svg>
+      <input id="catSearch" placeholder="Поиск подкастов">
+    </div>
+    <div class="chips" id="catChips"></div>
+    <div class="grid" id="catGrid"></div>
+  </div>
+
+  <!-- СТРАНИЦА ПОДКАСТА -->
+  <div class="screen" id="scr-podcast">
+    <button class="back" onclick="showScreen('home')">‹ Назад</button>
+    <div class="pod-head">
+      <div class="art"><img id="podArt" alt=""></div>
+      <div>
+        <h1 id="podName"></h1>
+        <div class="author" id="podAuthor"></div>
+        <span class="cat" id="podCat"></span><br>
+        <button class="sub-btn" id="subBtn"></button>
+      </div>
+    </div>
+    <div class="desc" id="podDesc"></div>
+    <div class="row-head"><div class="bar"></div><h2>Выпуски</h2></div>
+    <div class="eps" id="epList"></div>
+  </div>
+
+  <!-- ПОИСК -->
+  <div class="screen" id="scr-search">
+    <div class="search">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#F6C453" stroke-width="2"><circle cx="11" cy="11" r="7"/><line x1="21" y1="21" x2="16.5" y2="16.5"/></svg>
+      <input id="searchInput" placeholder="Название или автор…">
+    </div>
+    <div id="searchResults" style="margin-top:14px"></div>
+  </div>
+
+  <!-- МИНИ-ПЛЕЕР -->
+  <div class="mini" id="mini">
+    <div class="art"><img id="miniArt" alt=""></div>
+    <div class="info"><div class="t" id="miniTitle"></div><div class="s">Сейчас играет</div></div>
+    <button class="btn" id="miniBtn" onclick="toggleMini()">
+      <svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor"><rect x="5" y="4" width="5" height="16" rx="1"/><rect x="14" y="4" width="5" height="16" rx="1"/></svg>
+    </button>
+  </div>
+</div>
+
+<script>
+const DATA = {"pods": [{"id": 6797988567, "name": "История мира", "author": "Тамара Эйдельман", "art": "https://is1-ssl.mzstatic.com/image/thumb/Podcasts211/v4/4b/cb/23/4bcb231b-0fb3-359b-2168-d758cb6974da/mza_14657295816552258095.jpg/600x600bb.jpg", "cat": "История", "genres": ["History", "Podcasts", "Kids & Family", "Education for Kids"], "sub": true}, {"id": 1704166076, "name": "Зомби лёгкого поведения. Ужасы, кино, страшные истории.", "author": "Артем Гриднев", "art": "https://is1-ssl.mzstatic.com/image/thumb/Podcasts116/v4/84/b5/8f/84b58fd4-42de-9c9f-c17b-14579db39d7a/mza_9074967842592008170.jpg/600x600bb.jpg", "cat": "Кино", "genres": ["Film Reviews", "Podcasts", "TV & Film", "Arts", "Visual Arts"], "sub": true}, {"id": 1247290527, "name": "Кино Огонь", "author": "Кино Огонь", "art": "https://is1-ssl.mzstatic.com/image/thumb/Podcasts211/v4/43/06/8d/43068d4c-1857-bfa7-36b7-5a314d138245/mza_2074013402660185825.jpg/600x600bb.jpg", "cat": "Кино", "genres": ["Film Reviews", "Podcasts", "TV & Film", "TV Reviews"], "sub": false}, {"id": 1648293887, "name": "Факультет Кино", "author": "Факультет Кино", "art": "https://is1-ssl.mzstatic.com/image/thumb/Podcasts126/v4/04/9b/ca/049bca45-36d3-9147-7d26-c91b9d5325f3/mza_8737744216643838242.png/600x600bb.jpg", "cat": "История", "genres": ["Film History", "Podcasts", "TV & Film"], "sub": false}, {"id": 1470413743, "name": "Короче, история", "author": "Максим Зеленский и Алексей Катефин", "art": "https://is1-ssl.mzstatic.com/image/thumb/Podcasts221/v4/d5/50/51/d55051d7-08f0-8915-df9b-1df97dce7261/mza_3184196666906761301.jpg/600x600bb.jpg", "cat": "История", "genres": ["History", "Podcasts", "Education"], "sub": false}, {"id": 1483635687, "name": "Хороший Поганий Злий Подкаст", "author": "Хороший Поганий Злий Подкаст", "art": "https://is1-ssl.mzstatic.com/image/thumb/Podcasts122/v4/a1/88/db/a188db3e-72c9-8b5d-737e-3033bfb57953/mza_733092995974330024.jpg/600x600bb.jpg", "cat": "Кино", "genres": ["TV & Film", "Podcasts"], "sub": false}, {"id": 1546083745, "name": "Подкаст Ярослава Грицака", "author": "The Ukrainians Audio", "art": "https://is1-ssl.mzstatic.com/image/thumb/Podcasts116/v4/74/13/7c/74137ca1-46b7-130d-98b7-48ee945cbdee/mza_18320251868749736881.png/600x600bb.jpg", "cat": "История", "genres": ["Philosophy", "Podcasts", "Society & Culture", "History"], "sub": false}, {"id": 1829633375, "name": "Нечаева читает: мистика, ужасы, страшные истории", "author": "Галина Нечаева", "art": "https://is1-ssl.mzstatic.com/image/thumb/Podcasts221/v4/b9/3b/cb/b93bcb89-f787-f7b3-c6aa-ed143e6031b3/mza_16149582082928031009.jpg/600x600bb.jpg", "cat": "Наука", "genres": ["Science Fiction", "Podcasts", "Fiction", "True Crime"], "sub": false}, {"id": 1589224027, "name": "Наука.Легко", "author": "Кот Шрёдингера", "art": "https://is1-ssl.mzstatic.com/image/thumb/Podcasts125/v4/b0/69/23/b0692317-2123-acdd-8306-37d8ed4d1bf2/mza_12225817604029022007.jpg/600x600bb.jpg", "cat": "Наука", "genres": ["Natural Sciences", "Podcasts", "Science", "Technology"], "sub": false}, {"id": 1849139701, "name": "Хроники Империй | История от древнего мира до современного", "author": "Хроники Империй", "art": "https://is1-ssl.mzstatic.com/image/thumb/Podcasts221/v4/d7/5b/cf/d75bcff3-3502-8c88-af63-d1c385831416/mza_6806653652453940073.jpg/600x600bb.jpg", "cat": "История", "genres": ["History", "Podcasts", "Education", "Courses"], "sub": false}, {"id": 1682753494, "name": "Мертвая зона: фильмы ужасов и хоррор-культура", "author": "Such Sights Studio", "art": "https://is1-ssl.mzstatic.com/image/thumb/Podcasts116/v4/8d/07/c2/8d07c28c-5ce0-df9a-6f0e-6fe515743d75/mza_215326260917681956.jpg/600x600bb.jpg", "cat": "Разное", "genres": ["Leisure", "Podcasts"], "sub": false}, {"id": 1488833497, "name": "Серёжа и микрофон. Подкаст", "author": "Сережа и микрофон. Подкаст", "art": "https://is1-ssl.mzstatic.com/image/thumb/Podcasts123/v4/17/95/84/179584e5-e12e-e5fd-ad9c-cb395fe89aeb/mza_3466875369467928171.jpg/600x600bb.jpg", "cat": "Разное", "genres": ["Education", "Podcasts"], "sub": false}], "hero": {"desc": "Суперкурс историка и учителя Тамары Эйдельман о началах мировой истории!\n\nПервобытность. Как жили первобытные люди? Почему у них были большие зубы? Что они делали целыми днями? С кем и за что воевали? Что нашли под «холмом драконьих костей»? И при чем здесь кукуруза?\n\nАрхаичные народы. Как работают, верят, воюют и принимают решения австралийские аборигены, народ сан и пираха — люди, которые сегодн", "episodes": [{"title": "S1E1 - Глава 1. Первобытность. Как люди жили?", "date": "3 мая 2026", "dur": "14 мин"}, {"title": "S1E2 - Глава 1. Первобытность. Как люди работали?", "date": "4 мая 2026", "dur": "14 мин"}, {"title": "S1E3 - Глава 1. Первобытность. Как люди воевали?", "date": "5 мая 2026", "dur": "11 мин"}, {"title": "S1E4 - Глава 1. Первобытность. Как люди управляли?", "date": "6 мая 2026", "dur": "10 мин"}, {"title": "S1E5 - Глава 1. Первобытность. Как люди верили?", "date": "7 мая 2026", "dur": "12 мин"}, {"title": "S1E6 - Глава 1. Первобытность. Как люди создавали культуру?", "date": "8 мая 2026", "dur": "9 мин"}]}};
+const HERO_ID = 6797988567;
+const stage = document.getElementById('stage');
+let mode = 'phone', focusIdx = 0, currentPod = null, miniPlaying = false;
+
+const pawSVG = (color,size)=>`<svg width="${size}" height="${size}" viewBox="0 0 24 24" fill="${color}"><ellipse cx="12" cy="16.5" rx="4.6" ry="3.8"/><circle cx="4.8" cy="11" r="2"/><circle cx="8.6" cy="7.2" r="2.1"/><circle cx="15.4" cy="7.2" r="2.1"/><circle cx="19.2" cy="11" r="2"/></svg>`;
+const playSVG = `<svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="M7 4.5v15l13-7.5z"/></svg>`;
+const dlSVG = `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M12 3v12m0 0l-4.5-4.5M12 15l4.5-4.5M4 20h16"/></svg>`;
+const checkSVG = `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M4 12.5l5 5L20 6.5"/></svg>`;
+
+const radio = [
+  {n:'Christmas Chill', g:'linear-gradient(150deg,#7C5CFF,#3B2A7A)', live:true},
+  {n:'Jazz Café', g:'linear-gradient(150deg,#FF5CA8,#7A2A4E)'},
+  {n:'Lo-Fi Beats', g:'linear-gradient(150deg,#2E9E8F,#14524B)'},
+  {n:'Rock FM', g:'linear-gradient(150deg,#E4572E,#7A2A12)'},
+  {n:'Классика', g:'linear-gradient(150deg,#5C7CFF,#26336E)'},
+];
+document.getElementById('radioRow').innerHTML = radio.map(r=>`
+  <div class="card"><div class="art radio-art" style="background:${r.g}">${r.n[0]}</div>
+  <div class="name">${r.n}</div><div class="sub2">${r.live?'В эфире':'Радио'}</div></div>`).join('');
+
+function podCard(p, withSub){
+  return `<div class="card" data-id="${p.id}" onclick="openPodcast(${p.id})">
+    <div class="art"><img src="${p.art}" alt="" loading="lazy">${p.sub?`<div class="paw-badge">${pawSVG('#F6C453',13)}</div>`:''}</div>
+    <div class="name">${p.name}</div><div class="sub2">${p.author||''}</div></div>`;
+}
+
+const homePods = [...DATA.pods].sort((a,b)=>(b.sub?1:0)-(a.sub?1:0)).slice(0,8);
+document.getElementById('podRow').innerHTML =
+  homePods.map(p=>podCard(p,true)).join('') +
+  `<div class="card more-card" onclick="showScreen('catalog')"><div class="art">Ещё ›</div><div class="name">Все подкасты</div><div class="sub2">Каталог</div></div>`;
+
+/* Каталог */
+const cats = ['Все','История','Кино','Ужасы','Наука','Разное'];
+let curCat = 'Все';
+const chipsEl = document.getElementById('catChips');
+function renderChips(){
+  chipsEl.innerHTML = cats.map(c=>`<button class="chip ${c===curCat?'on':''}" onclick="setCat('${c}')">${c}</button>`).join('');
+}
+function setCat(c){ curCat=c; renderChips(); renderGrid(); }
+function renderGrid(){
+  const q = document.getElementById('catSearch').value.trim().toLowerCase();
+  const list = DATA.pods.filter(p =>
+    (curCat==='Все' || p.cat===curCat) &&
+    (!q || p.name.toLowerCase().includes(q) || (p.author||'').toLowerCase().includes(q)));
+  document.getElementById('catGrid').innerHTML = list.length
+    ? list.map(p=>podCard(p,true)).join('')
+    : `<div class="placeholder" style="grid-column:1/-1">Ничего не нашлось</div>`;
+}
+document.getElementById('catSearch').addEventListener('input', renderGrid);
+renderChips(); renderGrid();
+
+/* Страница подкаста */
+function openPodcast(id){
+  const p = DATA.pods.find(x=>x.id===id); if(!p) return;
+  currentPod = p;
+  document.getElementById('podArt').src = p.art;
+  document.getElementById('podName').textContent = p.name;
+  document.getElementById('podAuthor').textContent = p.author||'';
+  document.getElementById('podCat').textContent = p.cat;
+  renderSubBtn();
+  const isHero = id===HERO_ID;
+  document.getElementById('podDesc').textContent = isHero ? DATA.hero.desc : '';
+  document.getElementById('epList').innerHTML = isHero
+    ? DATA.hero.episodes.map((e,i)=>`
+      <div class="ep">
+        <div class="info"><div class="t">${e.title}</div><div class="m">${e.date} · ${e.dur}</div></div>
+        <button class="btn dl" id="dl${i}" onclick="toggleDl(${i})" title="Скачать">${dlSVG}</button>
+        <button class="btn play" onclick="playEp(${i})" title="Слушать">${playSVG}</button>
+      </div>`).join('')
+    : `<div class="placeholder">Здесь будут выпуски из RSS этого подкаста.<br>В превью настоящие выпуски — у «Истории мира».</div>`;
+  showScreen('podcast');
+}
+function renderSubBtn(){
+  const b = document.getElementById('subBtn');
+  if(currentPod.sub){ b.className='sub-btn done'; b.innerHTML = pawSVG('#F6C453',16)+' Вы подписаны'; }
+  else { b.className='sub-btn'; b.innerHTML = pawSVG('#141414',16)+' Подписаться'; }
+}
+document.getElementById('subBtn').addEventListener('click', ()=>{
+  if(!currentPod) return;
+  currentPod.sub = !currentPod.sub;
+  renderSubBtn();
+});
+function toggleDl(i){
+  const b = document.getElementById('dl'+i);
+  const done = b.classList.toggle('done');
+  b.innerHTML = done ? checkSVG : dlSVG;
+}
+function playEp(i){
+  const e = DATA.hero.episodes[i];
+  document.getElementById('miniArt').src = currentPod.art;
+  document.getElementById('miniTitle').textContent = e.title;
+  document.getElementById('mini').classList.add('on');
+  miniPlaying = true; renderMiniBtn();
+}
+function renderMiniBtn(){
+  document.getElementById('miniBtn').innerHTML = miniPlaying
+    ? `<svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor"><rect x="5" y="4" width="5" height="16" rx="1"/><rect x="14" y="4" width="5" height="16" rx="1"/></svg>`
+    : playSVG;
+}
+function toggleMini(){ miniPlaying=!miniPlaying; renderMiniBtn(); }
+
+/* Поиск */
+function renderSearch(){
+  const q = document.getElementById('searchInput').value.trim().toLowerCase();
+  const list = DATA.pods.filter(p => !q || p.name.toLowerCase().includes(q) || (p.author||'').toLowerCase().includes(q));
+  document.getElementById('searchResults').innerHTML = list.length
+    ? list.map(p=>`<div class="res" onclick="openPodcast(${p.id})">
+        <div class="art"><img src="${p.art}" alt=""></div>
+        <div><div class="n">${p.name}</div><div class="a">${p.author||''} · ${p.cat}</div></div></div>`).join('')
+    : `<div class="placeholder">Ничего не нашлось по запросу</div>`;
+}
+document.getElementById('searchInput').addEventListener('input', renderSearch);
+renderSearch();
+
+/* Экраны и режимы */
+function showScreen(name){
+  document.querySelectorAll('.screen').forEach(s=>s.classList.remove('on'));
+  document.getElementById('scr-'+name).classList.add('on');
+  document.querySelectorAll('#screenTabs button').forEach(b=>b.classList.toggle('on', b.dataset.scr===name));
+  if(name==='podcast' && !currentPod) openPodcast(HERO_ID);
+  window.scrollTo({top:0});
+}
+document.getElementById('screenTabs').addEventListener('click', e=>{
+  const b = e.target.closest('button'); if(b) showScreen(b.dataset.scr);
+});
+document.getElementById('modeSeg').addEventListener('click', e=>{
+  const b = e.target.closest('button'); if(!b) return;
+  mode = b.dataset.mode;
+  document.querySelectorAll('#modeSeg button').forEach(x=>x.classList.toggle('on', x===b));
+  stage.className = 'stage ' + mode;
+  applyFocus();
+});
+
+/* ТВ-фокус */
+function applyFocus(){
+  const cards = document.querySelectorAll('#podRow .card');
+  cards.forEach((c,i)=>c.classList.toggle('focused', mode==='tv' && i===focusIdx));
+}
+document.addEventListener('keydown', e=>{
+  if(mode!=='tv') return;
+  const cards = document.querySelectorAll('#podRow .card');
+  if(e.key==='ArrowRight') focusIdx = Math.min(focusIdx+1, cards.length-1);
+  else if(e.key==='ArrowLeft') focusIdx = Math.max(focusIdx-1, 0);
+  else if(e.key==='Enter'){ const c = cards[focusIdx]; if(c) c.click(); return; }
+  else return;
+  e.preventDefault(); applyFocus();
+  cards[focusIdx].scrollIntoView({behavior:'smooth', inline:'center', block:'nearest'});
+});
+applyFocus();
+</script>
+</body>
+</html>
