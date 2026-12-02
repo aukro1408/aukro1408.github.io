@@ -1,0 +1,153 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Custom-строки v1 — компактные</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { background: #07080d; color: #fff; font-family: -apple-system, "Segoe UI", Roboto, Arial, sans-serif; padding: 16px; }
+  .switch { display: flex; gap: 8px; margin-bottom: 18px; }
+  .switch button { background: #1a1c24; color: #bbb; border: 1px solid #2c2f3a; border-radius: 999px; padding: 8px 18px; font-size: 14px; cursor: pointer; }
+  .switch button.active { background: #f7c948; color: #111; border-color: #f7c948; font-weight: 600; }
+  .frame { margin: 0 auto; transition: max-width .25s; }
+  .frame.phone { max-width: 412px; }
+  .frame.tv { max-width: 960px; }
+  .topbar { display: flex; align-items: center; gap: 14px; padding: 10px 4px 18px; }
+  .back { width: 44px; height: 44px; border: 1.5px solid #f7c948; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 20px; color: #fff; flex: none; }
+  .topbar h1 { font-size: 22px; font-weight: 700; }
+  .sect { color: #9aa0ae; font-size: 15px; font-weight: 600; margin: 22px 4px 10px; }
+  .sect:first-of-type { margin-top: 4px; }
+  .row { display: flex; align-items: center; gap: 12px; background: #171922; border: 1px solid #23252f; border-radius: 16px; padding: 10px 14px; margin-bottom: 8px; cursor: pointer; }
+  .row:active { background: #1e2029; }
+  .frame.tv .row.focused { border: 2px solid #f7c948; background: #1e2029; }
+  .ico { width: 40px; height: 40px; border-radius: 50%; background: #262833; color: #f7c948; font-weight: 700; font-size: 16px; display: flex; align-items: center; justify-content: center; flex: none; }
+  .ico.paw { background: #f7c948; color: #111; }
+  .main { flex: 1; min-width: 0; }
+  .name { font-size: 16px; font-weight: 600; display: flex; align-items: center; gap: 8px; }
+  .dot { width: 8px; height: 8px; border-radius: 50%; background: #f7c948; flex: none; }
+  .sub { font-size: 13px; color: #8b909c; margin-top: 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .badge { font-size: 12px; font-weight: 700; padding: 4px 9px; border-radius: 999px; flex: none; }
+  .badge.q4k { background: #f7c948; color: #111; }
+  .badge.qhd { background: #2b2e3a; color: #cfd3dc; }
+  .badge.star { background: transparent; color: #f7c948; font-size: 17px; padding: 0 2px; }
+  .chev { color: #f7c948; font-size: 18px; flex: none; }
+  .note { color: #8b909c; font-size: 13px; margin-top: 16px; line-height: 1.5; }
+</style>
+</head>
+<body>
+<div class="switch">
+  <button id="btnPhone" class="active" onclick="setMode('phone')">Телефон</button>
+  <button id="btnTv" onclick="setMode('tv')">ТВ</button>
+</div>
+
+<div class="frame phone" id="frame">
+  <div class="topbar">
+    <div class="back">←</div>
+    <h1>Custom · Укрытие</h1>
+  </div>
+
+  <div class="sect">Источник:</div>
+
+  <div class="row focused">
+    <div class="ico">C</div>
+    <div class="main"><div class="name">Collaps <span class="dot"></span></div><div class="sub">последний использованный · без токена</div></div>
+    <span class="badge qhd">1080p</span><span class="chev">›</span>
+  </div>
+  <div class="row">
+    <div class="ico">F</div>
+    <div class="main"><div class="name">FlixCDN</div><div class="sub">по ключу</div></div>
+    <span class="badge q4k">4K</span><span class="chev">›</span>
+  </div>
+  <div class="row">
+    <div class="ico">4</div>
+    <div class="main"><div class="name">4kino</div><div class="sub">фильмы и сериалы</div></div>
+    <span class="badge qhd">1080p</span><span class="chev">›</span>
+  </div>
+  <div class="row">
+    <div class="ico">S</div>
+    <div class="main"><div class="name">ShizaHD</div><div class="sub">прямые ссылки</div></div>
+    <span class="badge qhd">1080p</span><span class="chev">›</span>
+  </div>
+  <div class="row">
+    <div class="ico">V</div>
+    <div class="main"><div class="name">Vibix</div><div class="sub">фильмы и сериалы</div></div>
+    <span class="badge qhd">1080p</span><span class="chev">›</span>
+  </div>
+  <div class="row">
+    <div class="ico">V</div>
+    <div class="main"><div class="name">VideoHubSeries</div><div class="sub">сериалы</div></div>
+    <span class="badge qhd">1080p</span><span class="chev">›</span>
+  </div>
+  <div class="row">
+    <div class="ico">L</div>
+    <div class="main"><div class="name">Ladoni</div><div class="sub">сериалы</div></div>
+    <span class="badge qhd">1080p</span><span class="chev">›</span>
+  </div>
+  <div class="row">
+    <div class="ico">Z</div>
+    <div class="main"><div class="name">Zetflix</div><div class="sub">API</div></div>
+    <span class="badge qhd">1080p</span><span class="chev">›</span>
+  </div>
+  <div class="row">
+    <div class="ico">V</div>
+    <div class="main"><div class="name">VeoVeo</div><div class="sub">фильмы и сериалы</div></div>
+    <span class="badge qhd">1080p</span><span class="chev">›</span>
+  </div>
+  <div class="row">
+    <div class="ico">U</div>
+    <div class="main"><div class="name">UAFlix</div><div class="sub">прямые ссылки</div></div>
+    <span class="badge qhd">1080p</span><span class="chev">›</span>
+  </div>
+  <div class="row">
+    <div class="ico">A</div>
+    <div class="main"><div class="name">Ashdi</div><div class="sub">прямые ссылки</div></div>
+    <span class="badge qhd">1080p</span><span class="chev">›</span>
+  </div>
+
+  <div class="sect">Озвучка (пример):</div>
+  <div class="row">
+    <div class="ico">🎙</div>
+    <div class="main"><div class="name">Paramount Comedy</div><div class="sub">Дубляж · все сезоны</div></div>
+    <span class="badge star">★</span><span class="chev">›</span>
+  </div>
+  <div class="row">
+    <div class="ico">🎙</div>
+    <div class="main"><div class="name">LostFilm</div><div class="sub">Многоголосый</div></div>
+    <span class="chev">›</span>
+  </div>
+  <div class="row">
+    <div class="ico">🎙</div>
+    <div class="main"><div class="name">Украинский дубляж</div><div class="sub">Дубляж</div></div>
+    <span class="chev">›</span>
+  </div>
+
+  <div class="sect">Чем открыть? (пример):</div>
+  <div class="row">
+    <div class="ico paw">🐾</div>
+    <div class="main"><div class="name">Встроенный плеер</div><div class="sub">pawflix</div></div>
+    <span class="chev">›</span>
+  </div>
+  <div class="row">
+    <div class="ico">Z</div>
+    <div class="main"><div class="name">Zaprudna44</div><div class="sub">libVLC</div></div>
+    <span class="chev">›</span>
+  </div>
+  <div class="row">
+    <div class="ico">P</div>
+    <div class="main"><div class="name">PaciukMovie</div><div class="sub">ExoPlayer</div></div>
+    <span class="chev">›</span>
+  </div>
+
+  <p class="note">Вариант 1: компактные строки. Слева кружок с буквой источника, название + серая вторая строка с деталями, справа бейдж качества. Золотая точка — последний использованный источник. На ТВ — золотое кольцо фокуса на строке (видно в режиме ТВ).</p>
+</div>
+
+<script>
+function setMode(m) {
+  document.getElementById('frame').className = 'frame ' + m;
+  document.getElementById('btnPhone').classList.toggle('active', m === 'phone');
+  document.getElementById('btnTv').classList.toggle('active', m === 'tv');
+}
+</script>
+</body>
+</html>
