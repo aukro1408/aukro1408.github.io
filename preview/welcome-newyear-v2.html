@@ -1,0 +1,246 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>pawflix · Welcome · Новый год</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{width:100%;height:100%;overflow:hidden;background:#04050a;color:#f4f4f6;font-family:Inter,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+#pfBg{position:fixed;inset:0;width:100%;height:100%;display:block}
+.shade{position:fixed;inset:0;background:radial-gradient(75% 75% at 50% 50%,rgba(8,12,24,0) 0%,rgba(4,7,16,.25) 100%);pointer-events:none}
+.center{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:20px}
+.cat{width:min(62vw,300px);margin-bottom:-10px;filter:drop-shadow(0 14px 30px rgba(0,0,0,.55))}
+body.tv .cat{width:min(26vw,380px)}
+.panel{background:rgba(5,9,20,.9);border:1px solid rgba(255,255,255,.08);border-radius:26px;padding:34px 30px 30px;display:flex;flex-direction:column;align-items:center;backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);box-shadow:0 24px 60px rgba(0,0,0,.5)}
+body.tv .panel{padding:24px 27px}
+.logo{font:800 44px/1.1 inherit;letter-spacing:.01em}
+body.tv .logo{font-size:40px}
+.logo .p{color:#F7C948}
+.logo .aw{color:#fff}
+.logo .flix{color:#F7C948}
+.rule{width:72px;height:3px;border-radius:2px;background:#F7C948;margin-top:16px}
+.tagline{margin-top:12px;font:700 12px inherit;letter-spacing:.42em;color:rgba(247,201,72,.75);text-indent:.42em}
+.loader{width:320px;margin-top:26px;display:flex;flex-direction:column;align-items:center}
+.phrase{min-height:44px;display:flex;align-items:center;text-align:center;font-size:15px;color:#E9DDBA;transition:opacity .28s}
+.trail{display:flex;width:100%;height:54px;margin-top:8px;align-items:center}
+.trail .paw{flex:1;text-align:center;font-size:20px;color:#3a3f52;transition:color .3s,transform .45s}
+.trail .paw:nth-child(odd){transform:translateY(8px)}
+.trail .paw:nth-child(even){transform:translateY(-8px)}
+.trail .paw.on{color:#F7C948;text-shadow:0 0 12px rgba(247,201,72,.8)}
+.trail .paw.on:nth-child(odd){transform:translateY(8px) scale(1.15)}
+.trail .paw.on:nth-child(even){transform:translateY(-8px) scale(1.15)}
+.pct{margin-top:12px;font-size:14px;color:#F7C948;font-weight:600}
+.enter{margin-top:38px;display:none}
+.enter.show{display:block;animation:pop .55s cubic-bezier(.34,1.56,.64,1)}
+@keyframes pop{from{opacity:0;transform:scale(.6)}to{opacity:1;transform:scale(1)}}
+.enter button{min-width:250px;height:60px;padding:0 30px;border:0;border-radius:99px;background:#F7C948;color:#1A1405;font:800 18px inherit;cursor:pointer;box-shadow:0 12px 32px rgba(247,201,72,.35)}
+#devtoggle{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(14px + env(safe-area-inset-bottom,0px));z-index:9;display:flex;gap:4px;background:rgba(16,18,26,.9);border:1px solid #1c1f2b;border-radius:99px;padding:4px;backdrop-filter:blur(8px)}
+#devtoggle button{border:0;background:none;color:#8a8fa3;font:600 13px inherit;padding:8px 16px;border-radius:99px;cursor:pointer}
+#devtoggle button.on{background:#F7C948;color:#141414}
+</style>
+</head>
+<body>
+<canvas id="pfBg"></canvas>
+<div class="shade"></div>
+<div class="center">
+  <img class="cat" src="welcome-cat-newyear-cut.png" alt="">
+  <div class="panel">
+    <div class="logo"><span class="p">P</span><span class="aw">aw</span><span class="flix">flix</span></div>
+    <div class="rule"></div>
+    <div class="tagline">КИНО С УСАМИ</div>
+    <div class="loader" id="loader">
+      <div class="phrase" id="phrase">Будим сервер. Он спал на клавиатуре.</div>
+      <div class="trail" id="trail"></div>
+      <div class="pct" id="pct">0%</div>
+    </div>
+    <div class="enter" id="enter"><button>▶&nbsp;&nbsp;Мяу, поехали!</button></div>
+  </div>
+</div>
+<div id="devtoggle"><button id="dt-phone" class="on">Телефон</button><button id="dt-tv">ТВ</button></div>
+
+<script>
+document.getElementById('dt-phone').onclick=function(){document.body.classList.remove('tv');this.classList.add('on');document.getElementById('dt-tv').classList.remove('on')};
+document.getElementById('dt-tv').onclick=function(){document.body.classList.add('tv');this.classList.add('on');document.getElementById('dt-phone').classList.remove('on')};
+</script>
+
+<script>
+(()=>{
+"use strict";
+const canvas=document.getElementById("pfBg");
+const ctx=canvas.getContext("2d",{alpha:true});
+const CFG={
+ maxParticles:230, maxDpr:1, fps:30, speed:25, drift:19, brightness:0.95, trail:0.13,
+ gold:[[242,201,76],[255,226,150],[255,190,65],[214,150,44],[255,239,185]]
+};
+let W,H,DPR,particles=[],last=0,time=0,paused=false;
+const TAU=Math.PI*2;
+const rnd=(a,b)=>a+Math.random()*(b-a);
+
+// Золотая снежинка вместо круглого спрайта пыли
+function createFlake(rgb,type){
+ const size=64,c=document.createElement("canvas");
+ c.width=c.height=size;
+ const g=c.getContext("2d");
+ const [r,gg,b]=rgb;
+ const cx=32,cy=32;
+ // мягкое свечение под снежинкой (как у пыли)
+ const grad=g.createRadialGradient(cx,cy,0,cx,cy,32);
+ if(type===0){
+  grad.addColorStop(0,"rgba(255,250,225,.55)");
+  grad.addColorStop(.35,`rgba(${r},${gg},${b},.35)`);
+  grad.addColorStop(1,`rgba(${r},${gg},${b},0)`);
+ }else{
+  grad.addColorStop(0,`rgba(${r},${gg},${b},.10)`);
+  grad.addColorStop(.6,`rgba(${r},${gg},${b},.18)`);
+  grad.addColorStop(1,`rgba(${r},${gg},${b},0)`);
+ }
+ g.fillStyle=grad; g.fillRect(0,0,size,size);
+ // сама снежинка: 6 лучей с веточками
+ const R=type===0?13:22;
+ g.strokeStyle=`rgba(${r},${gg},${b},.95)`;
+ g.lineCap="round";
+ g.shadowColor=`rgba(${r},${gg},${b},.9)`;
+ g.shadowBlur=type===0?4:6;
+ for(let i=0;i<6;i++){
+  const a=i*Math.PI/3;
+  const x2=cx+Math.cos(a)*R, y2=cy+Math.sin(a)*R;
+  g.lineWidth=type===0?2.2:2.6;
+  g.beginPath(); g.moveTo(cx,cy); g.lineTo(x2,y2); g.stroke();
+  // веточки на 55% и 80% луча
+  [.55,.8].forEach(t=>{
+   const bx=cx+Math.cos(a)*R*t, by=cy+Math.sin(a)*R*t;
+   const bl=R*(1-t)*.55;
+   [.6,-.6].forEach(off=>{
+    const ba=a+off;
+    g.lineWidth=(type===0?1.6:1.9);
+    g.beginPath(); g.moveTo(bx,by);
+    g.lineTo(bx+Math.cos(ba)*bl, by+Math.sin(ba)*bl);
+    g.stroke();
+   });
+  });
+ }
+ // центр
+ g.fillStyle="rgba(255,250,225,.95)";
+ g.beginPath(); g.arc(cx,cy,type===0?2:2.6,0,TAU); g.fill();
+ return c;
+}
+const dust=CFG.gold.map(c=>createFlake(c,0));
+const bokeh=CFG.gold.map(c=>createFlake(c,1));
+
+function spawn(initial=false){
+ const p={};
+ const roll=Math.random();
+ if(roll<.55){ p.type=0; p.r=rnd(2.2,4.2); p.alpha=rnd(.65,1); }
+ else if(roll<.86){ p.type=1; p.r=rnd(5,10); p.alpha=rnd(.4,.8); }
+ else{ p.type=2; p.r=rnd(13,25); p.alpha=rnd(.25,.5); }
+ p.color=Math.floor(Math.random()*CFG.gold.length);
+ p.x=rnd(0,W);
+ p.y=initial?rnd(0,H):-rnd(10,60);
+ p.depth=rnd(.5,1.3);
+ p.phase=rnd(0,TAU);
+ p.twinkle=rnd(.6,2);
+ p.vx=rnd(-8,8);
+ p.vy=rnd(.7,1.5);
+ p.rot=rnd(0,TAU);
+ p.rotV=rnd(-.4,.4);
+ return p;
+}
+function resize(){
+ W=innerWidth; H=innerHeight;
+ DPR=Math.min(devicePixelRatio||1,CFG.maxDpr);
+ canvas.width=Math.round(W*DPR); canvas.height=Math.round(H*DPR);
+ ctx.setTransform(DPR,0,0,DPR,0,0);
+ particles=[];
+ const count=Math.min(CFG.maxParticles,Math.max(90,Math.floor(W*H/3000)));
+ for(let i=0;i<count;i++) particles.push(spawn(true));
+}
+function flow(x,y,t){
+ return Math.sin(x*.003+t*.07)*1.1+
+        Math.cos(y*.004-t*.05)*1.2+
+        Math.sin((x+y)*.002+t*.04)*.8;
+}
+function drawParticle(p,dt){
+ const flicker=.7+.3*Math.sin(time*p.twinkle+p.phase);
+ ctx.globalAlpha=p.alpha*flicker*CFG.brightness;
+ const size=p.r*2.5;
+ const sprite=p.type===0?dust[p.color]:bokeh[p.color];
+ p.rot+=p.rotV*dt;
+ ctx.save();
+ ctx.translate(p.x,p.y);
+ ctx.rotate(p.rot);
+ ctx.drawImage(sprite,-size/2,-size/2,size,size);
+ ctx.restore();
+}
+function updateParticle(p,dt){
+ const angle=flow(p.x,p.y,time);
+ const speed=CFG.speed*p.depth;
+ // снежинки падают сверху вниз (в пыли частицы поднимались)
+ p.x+=(Math.cos(angle)*speed*.35+p.vx*.25+Math.sin(time*.5+p.phase)*8)*dt;
+ p.y+=(CFG.drift*p.depth+Math.abs(Math.sin(angle))*speed*.2)*dt;
+ if(p.y>H+65||p.x<-65||p.x>W+65) Object.assign(p,spawn(false));
+}
+function render(now){
+ requestAnimationFrame(render);
+ if(paused)return;
+ if(now-last<1000/CFG.fps)return;
+ const dt=Math.min((now-last)/1000,.05);
+ last=now; time+=dt;
+ ctx.globalCompositeOperation="source-over";
+ ctx.fillStyle=`rgba(4,5,10,${CFG.trail})`;
+ ctx.fillRect(0,0,W,H);
+ ctx.globalCompositeOperation="lighter";
+ for(const p of particles){ updateParticle(p,dt); drawParticle(p,dt); }
+ ctx.globalAlpha=1;
+ ctx.globalCompositeOperation="source-over";
+}
+document.addEventListener("visibilitychange",()=>{ paused=document.hidden; last=performance.now(); });
+window.addEventListener("resize",resize);
+resize();
+requestAnimationFrame(render);
+})();
+</script>
+
+<script>
+// Имитация загрузки welcome: фразы, лапки, проценты, кнопка
+const phrases=[
+ "Будим сервер. Он спал на клавиатуре.",
+ "Ищем пульт. Он, как обычно, под котом.",
+ "Греем попкорн. Кот уже попробовал. Весь.",
+ "Объясняем серверу, что мы не робот. Он не верит.",
+ "Достаём фильмы из-за дивана...",
+ "Расставляем постеры. Кот помогает. Всё упало.",
+ "Договариваемся с торрентами по-хорошему...",
+ "Кот требует VIP-ложу и сметану.",
+ "Сдуваем пыль с плёнки. Кот чихнул.",
+ "Пересчитываем сериалы. Их опять больше, чем вечеров.",
+ "Прогреваем лапки перед марафоном.",
+ "Кто-то шуршит в попкорне. Подозреваем кота.",
+ "Идём по следу. Лапки не врут."
+].sort(()=>Math.random()-.5);
+const trail=document.getElementById('trail');
+for(let i=0;i<12;i++){const s=document.createElement('span');s.className='paw';s.textContent='🐾';trail.appendChild(s)}
+const paws=trail.children;
+const phraseEl=document.getElementById('phrase'),pctEl=document.getElementById('pct');
+let progress=0,lit=0,idx=0,done=false,almost=false;
+setInterval(()=>{ if(done)return; idx=(idx+1)%phrases.length;
+ phraseEl.style.opacity=0;
+ setTimeout(()=>{phraseEl.textContent=phrases[idx];phraseEl.style.opacity=1},280);
+},2800);
+const tick=setInterval(()=>{
+ if(progress>=100)return;
+ const step=progress<35?Math.random()*3+1:progress<75?Math.random()*1.8+.5:Math.random()*.8+.25;
+ progress=Math.min(100,progress+step);
+ pctEl.textContent=Math.floor(progress)+'%';
+ const n=Math.floor(progress/100*12);
+ while(lit<n){paws[lit].classList.add('on');lit++}
+ if(progress>=97&&progress<100&&!almost){almost=true;phraseEl.textContent="Кот сел на клавиатуру. Ждём, когда встанет..."}
+ if(progress>=100){done=true;clearInterval(tick);
+  while(lit<12){paws[lit].classList.add('on');lit++}
+  phraseEl.textContent="Готово! Кот одобряет. Кажется.";
+  setTimeout(()=>{document.getElementById('loader').style.display='none';document.getElementById('enter').classList.add('show')},900);
+ }
+},120);
+</script>
+</body>
+</html>
